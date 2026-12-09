@@ -1,6 +1,7 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 
 import type { CheckedAnswer, GivenAnswer, Quiz, QuizSettings } from '@/lib/quiz';
+import type { AttemptReward } from '@/lib/rewards';
 import { supabase } from '@/lib/supabase';
 
 /**
@@ -27,6 +28,8 @@ export type SubmittedAttempt = {
   score: number;
   total: number;
   answers: CheckedAnswer[];
+  /** XP, streak and badges from this round; null if the reward couldn't be saved. */
+  reward: AttemptReward | null;
 };
 
 /**

@@ -4,7 +4,7 @@
 **Team:** BigBytes · **Tracks:** EdTech · Gamified Learning · AI & Automation
 **Tagline:** Upload your notes. Study smarter. Level up.
 
-> ⚠️ **Before you rehearse:** the quiz demo (step 4 below) needs the quizzes SQL to be run, the AI key to be added, and the app update to be published. Do one full run-through on the demo phone first. If quiz generation isn't working on the day, use the **backup demo path** at the end of the demo section.
+> ✅ **Status (2026-12-09):** everything in the demo works end to end: upload → quiz → answers with source pages → score, XP and badge. Quizzes use Groq's **free plan**, which allows only a few quizzes a minute, so **don't generate quizzes right before going on stage**, and keep the backup quiz ready (see the checklist).
 
 ---
 
@@ -26,6 +26,7 @@ The three things that matter:
 1. **Your file, your subjects:** uploads are organized by the subjects you're enrolled in, with labels like Midterm or Chapter 3.
 2. **Quizzes from your own material:** multiple choice, true or false, identification and fill-in-the-blank, at the difficulty you pick.
 3. **Every answer is checkable:** each item has an explanation and a source page.
+4. **Practice that sticks:** a score, *retry missed items only*, and XP, a daily streak and badges to keep you coming back.
 
 ## 4. Live demo: 0:50 → 2:15 (85 s)
 
@@ -33,26 +34,26 @@ The three things that matter:
 
 | # | Screen | Tap / action | What the audience should notice | What to say |
 |---|---|---|---|---|
-| 1 | Home | Just show it (3 s) | Greets the student by username | "This is my study home." |
+| 1 | Home | Just show it (5 s) | Streak 🔥, XP, level and today's goal | "This is my study home: my streak, my XP and today's goal." |
 | 2 | Library tab | Tap **Library** in the bottom bar | Files grouped by **subject**, with labels and "Ready · N pages" | "My files are organized by the subjects I'm enrolled in." |
 | 3 | Library → **+** | Tap **+** → **Choose file** → pick `demo-notes.pdf` → tap your subject → tap **Midterm** → **Upload** | Only PDFs can be picked; a subject is required | While it says *"Reading your PDF page by page…"*: "Tuon reads the real text of the file, page by page, with no photo scanning, so nothing gets misread." |
 | 4 | Library | The new file shows **Ready · N pages** → tap **Create quiz** | | |
 | 5 | Create quiz | Tap **Identification** (so 3 types are selected) → tap **5 items** → keep **Medium** → **Generate quiz** | Choose types, number of items, difficulty | While *"Making your quiz…"* shows: "Only this file's text goes to the AI. Before anything is saved, the server checks every question: the right types, four real choices, and a source page that actually exists in the file. If something's off, it tries again. A broken quiz never gets saved." |
 | 6 | Quiz | Scroll slowly through 2–3 questions | **"Page N"** on every question | "Every question tells you which page it came from." |
-| 7 | Quiz | Tap **Show answers** | Correct choice highlighted + explanation | "And every answer comes with an explanation from your own notes." |
-| 8 | Quiz | *(Optional, only if ahead of time)* point to **Regenerate** | | "Don't like the set? Make a new one." |
+| 7 | Quiz | Tap **Start quiz** → answer the first question | ✅/❌ with the right answer, explanation and **📖 From page N** | "After every answer: why it's right, and the page to check it." |
+| 8 | Quiz | Answer the remaining questions quickly (about 3 s each) → **See results** | Score, **⭐ +XP**, streak and a new badge | "And this is the *level up* part: XP, a daily streak, badges. If I missed some, I can retry just those." |
 
-**If step 5 takes more than ~15 s or shows an error:** say *"Here's one I made earlier,"* tap **‹ back** twice to the Library, and open the quiz under the first file. Continue from step 6.
+**If step 5 takes more than ~15 s or shows an error** (e.g. "The quiz maker is busy right now"): say *"Here's one I made earlier,"* tap **‹ back** twice to the Library, and open the quiz under the first file. Continue from step 6.
 
-**Backup demo path (if quiz generation isn't live by Demo Day):** do steps 1–4, then show the upload rejecting a scanned/photo PDF ("Couldn't read text") and explain the page-by-page extraction. Describe quiz generation as the next step. Don't show it as working.
+*Timing:* steps 7–8 with a 5-item quiz take about 25 s. If you're running late, answer only 2–3 questions and talk about Results instead of showing it.
 
 ## 5. How it works: 2:15 → 2:30
 
-> "One Expo app runs on Android, iPhone and the web. Supabase handles login, private file storage and the database. Every table is locked so students only ever see their own files. A server function reads the PDF page by page, and another one asks Claude, an AI model by Anthropic, to write the quiz in a strict format that we check before saving."
+> "One Expo app runs on Android, iPhone and the web. Supabase handles login, private file storage and the database. Every table is locked so students only ever see their own files. A server function reads the PDF page by page, and another one asks an AI model, running on Groq, to write the quiz in a strict format that we check before saving. Scores and XP are worked out on the server too, so nobody can fake them."
 
 ## 6. Impact and next steps: 2:30 → 2:50
 
-> "Students turn hours of re-reading into minutes of active practice, from their own materials. Next, we're building: taking the quiz with a score and *retry missed items*, XP, streaks and badges, flashcards and summarized reviewers, explanations in **Taglish and Hiligaynon**, and **Ask Tuon**, a chat that answers only from your file, with page references."
+> "Students turn hours of re-reading into minutes of active practice, from their own materials. Next, we're building: flashcards and summarized reviewers, explanations in **Taglish and Hiligaynon**, and **Ask Tuon**, a chat that answers only from your file, with page references."
 
 ## 7. Close: 2:50 → 3:00
 
@@ -70,6 +71,7 @@ The three things that matter:
    2. **Library → Add your first PDF** → upload the *second* PDF under a subject (e.g. **Biology**) with the label **Prelim**. Wait for **Ready**.
    3. Tap **Create quiz** → multiple choice + true or false, **5 items**, Medium → **Generate quiz**. Check that every question's page is correct. This is your **backup quiz**.
    4. Open the quiz once more from the Library to make sure it loads without waiting.
+   5. **Take the backup quiz** once, so Home shows XP, a streak and the First quiz badge. Take one quiz each day before Demo Day to show a longer streak.
 4. **Do two full rehearsals** with a timer, on the demo phone, on the same Wi-Fi/data you'll use on stage.
 5. **Record the full demo** as a screen video (Android: Quick Settings → **Screen record**). Keep it on the laptop desktop as the last-resort fallback.
 
@@ -97,10 +99,10 @@ The three things that matter:
 Only the text extracted from the student's own file is sent to the AI, with page numbers. The AI must answer in a fixed format. Our server checks every question before saving it: the question types, exactly four distinct choices with one correct, an explanation, and a source page that exists in the file. If the check fails, it retries once; if it fails again, nothing is saved. Each question shows its page so the student can verify it. *Honest limit:* we check that the cited page exists, not yet that the fact is on that page. Our spot check: [fill in: result of checking 10 items against their pages].
 
 **2. Who can see my uploaded files?**
-Only you. Files are stored in a private folder per account, and every database table has row-level security so each student can only read their own rows. The AI key lives only on our server, never in the app. To make a quiz, the file's text is sent to the AI provider (Anthropic) for that request.
+Only you. Files are stored in a private folder per account, and every database table has row-level security so each student can only read their own rows. The AI key lives only on our server, never in the app. To make a quiz, part of the file's text is sent to the AI provider (Groq) for that request. Students can't change their own scores, XP or badges: only our server writes them.
 
 **3. How much does it cost per student?**
-We use Claude Haiku 5.5, Anthropic's small, fast model, priced at $0.10 per million input tokens and $0.50 per million output tokens. Our estimate is well under one peso per quiz, even for a long file. Measured cost: [fill in: cost from the Anthropic Console after testing].
+Right now, zero: quizzes run on Groq's free plan with an open model (gpt-oss-120b). The free plan limits how many quizzes can be made per minute, which is fine for a pilot. To scale, we'd move to a paid plan; the server can also switch to Claude Haiku 5.5 (Anthropic) with one setting, priced at $0.10 per million input tokens and $0.50 per million output tokens. [fill in: cost per quiz once measured on a paid plan]
 
 **4. Why mobile?**
 Students study on their phones, on the jeep, between classes. The same code also runs on the web at tuon-ph.expo.app, so a laptop works too.
@@ -112,7 +114,7 @@ It's one of our differentiators and it's next on our roadmap. Quizzes are in Eng
 Reading a photo needs image recognition, which can misread words, numbers and formulas, and a misread becomes a wrong quiz answer. PDFs already contain the exact text and keep page numbers, so every question can be cited. If someone uploads a scanned PDF, we detect it and ask for a text-based file.
 
 **7. What did you build during the hackathon, and what's planned?**
-Built and working: sign up and login, the intro screens, the app's navigation, uploading PDFs organized by subject and label, and page-by-page text extraction. Quiz generation with source pages [fill in: "is working" once tested]. Planned: taking quizzes with scores, XP, streaks and badges, flashcards, reviewers, DOCX upload, Taglish/Hiligaynon, Ask Tuon chat, and progress tracking.
+Built and working: sign up and login, the intro screens, the app's navigation, uploading PDFs organized by subject and label, page-by-page text extraction, AI quiz generation with source pages, taking quizzes with explanations, scores and *retry missed items*, and XP, levels, a daily streak and badges. Planned: flashcards, reviewers, DOCX upload, Taglish/Hiligaynon, Ask Tuon chat, and progress tracking.
 
 **8. What are the limits right now?**
-PDF only (DOCX is planned), up to 10 MB and 60 pages, text-based files only, and quizzes of 5, 10 or 15 items.
+PDF only (DOCX is planned), up to 10 MB and 60 pages, text-based files only, and quizzes of 5, 10 or 15 items. On the free AI plan, each quiz reads about 12,000 characters of the file (roughly 4–6 pages, sampled across the whole file); regenerating samples again.

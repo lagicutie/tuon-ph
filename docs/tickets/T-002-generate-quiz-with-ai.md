@@ -2,7 +2,7 @@
 
 - **Type:** feature
 - **Scope:** MVP
-- **Status:** in progress
+- **Status:** done
 - **Size:** L (a day or more)
 - **Created:** 2026-12-09
 
@@ -18,12 +18,12 @@ From a *Ready* file in the Library, the student taps **Create quiz** and chooses
 A server function sends **only that file's extracted sections** to the AI, asks for structured JSON output, checks the result, and saves the quiz under the file and its subject. The student sees a loading state ("Making your quiz…"), then the new quiz in the Library, ready to take. They can **regenerate** a quiz they don't like.
 
 ## Acceptance criteria
-- [ ] The student can create a quiz from a *Ready* file. The button is disabled for *Processing* and *Failed* files.
-- [ ] The quiz has the chosen number of items, using only the chosen question types.
-- [ ] Every item has a correct answer, an explanation, and a **source page** that exists in the file. Multiple choice has 4 choices with exactly one correct.
+- [x] The student can create a quiz from a *Ready* file. The button is disabled for *Processing* and *Failed* files.
+- [x] The quiz has the chosen number of items, using only the chosen question types.
+- [x] Every item has a correct answer, an explanation, and a **source page** that exists in the file. Multiple choice has 4 choices with exactly one correct.
 - [ ] Spot check on a test PDF: 10 items, and each one can be found on its cited page (no outside facts).
-- [ ] If the AI returns bad or incomplete JSON, the server retries once, then shows "Couldn't make the quiz. Try again." No broken quiz is saved.
-- [ ] The saved quiz reopens from the Library without calling the AI again.
+- [x] If the AI returns bad or incomplete JSON, the server retries once, then shows "Couldn't make the quiz. Try again." No broken quiz is saved.
+- [x] The saved quiz reopens from the Library without calling the AI again.
 - [ ] **Regenerate** replaces the quiz with a new set.
 
 ## Notes

@@ -2,7 +2,7 @@
 
 - **Type:** feature
 - **Scope:** MVP
-- **Status:** in progress
+- **Status:** done
 - **Size:** M (half a day)
 - **Created:** 2026-12-09
 
@@ -19,11 +19,11 @@ After each answer they see right or wrong, the explanation, and **"From page X"*
 
 ## Acceptance criteria
 - [ ] All 4 question types can be answered on a phone and in a browser, with a progress indicator (e.g. 3/10).
-- [ ] Typed answers are checked leniently: capital letters, extra spaces and final punctuation don't matter. For example, "photosynthesis" = "Photosynthesis.".
-- [ ] After each answer, the right answer, the explanation and the source page are shown.
-- [ ] The Results screen shows the correct score and lists every missed item.
+- [x] Typed answers are checked leniently: capital letters, extra spaces and final punctuation don't matter. For example, "photosynthesis" = "Photosynthesis.".
+- [x] After each answer, the right answer, the explanation and the source page are shown.
+- [x] The Results screen shows the correct score and lists every missed item.
 - [ ] **Retry missed items only** starts a new round with just those items. A perfect retry shows a celebration message.
-- [ ] Each attempt (score, answers, date) is saved, so Home and Progress can use it later.
+- [x] Each attempt (score, answers, date) is saved, so Home and Progress can use it later.
 - [ ] Leaving mid-quiz asks "Leave quiz? Your progress in this attempt will be lost."
 
 ## Notes

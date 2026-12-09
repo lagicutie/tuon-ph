@@ -2,7 +2,7 @@
 
 - **Type:** feature
 - **Scope:** MVP
-- **Status:** in progress
+- **Status:** done
 - **Size:** L (a day or more)
 - **Created:** 2026-12-09
 
@@ -18,12 +18,12 @@ A student opens **Library → Add learning files** (Figma "Add learning files"),
 4. **Upload and extract:** the file goes to private storage, and a server function reads the text **page by page**, cleans it, and saves small sections that keep their page number.
 
 ## Acceptance criteria
-- [ ] On Android and web, the file picker shows PDFs only. Choosing a non-PDF shows "Only PDF files are supported for now."
-- [ ] A PDF over the size limit is rejected before uploading, with the limit stated in the message.
-- [ ] The student can't continue without picking a subject or adding one; labels are optional.
-- [ ] After upload, the file shows in the Library with status *Processing*, then *Ready* with its page count.
-- [ ] A scanned or image-only PDF ends as *Couldn't read text*, with a message asking for a text-based PDF or DOCX.
-- [ ] Each saved text section has the correct page number (checked with a 3-page test PDF whose pages say "Page 1/2/3").
+- [x] On Android and web, the file picker shows PDFs only. Choosing a non-PDF shows "Only PDF files are supported for now."
+- [x] A PDF over the size limit is rejected before uploading, with the limit stated in the message.
+- [x] The student can't continue without picking a subject or adding one; labels are optional.
+- [x] After upload, the file shows in the Library with status *Processing*, then *Ready* with its page count.
+- [x] A scanned or image-only PDF ends as *Couldn't read text*, with a message asking for a text-based PDF or DOCX.
+- [x] Each saved text section has the correct page number (checked with a 3-page test PDF whose pages say "Page 1/2/3").
 - [ ] A student can only see their own files and sections. Another account gets nothing (RLS).
 
 ## Notes

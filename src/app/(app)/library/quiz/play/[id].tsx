@@ -20,9 +20,10 @@ import {
   type QuizItem,
 } from '@/lib/quiz';
 import { getQuiz, submitQuizAttempt } from '@/lib/quiz-api';
+import { BADGES, type AttemptReward } from '@/lib/rewards';
 
 type Round = { items: QuizItem[]; isRetry: boolean };
-type Result = { score: number; total: number; answers: CheckedAnswer[]; saved: boolean };
+type Result = { score: number; total: number; answers: CheckedAnswer[]; saved: boolean; reward: AttemptReward | null };
 
 /** Take a quiz: one question per screen, feedback after each answer, then Results. */
 export default function PlayQuizScreen() {
@@ -88,10 +89,10 @@ export default function PlayQuizScreen() {
         roundToSave.isRetry,
       );
       // The server's check is the official score.
-      setResult({ score: saved.score, total: saved.total, answers: saved.answers, saved: true });
+      setResult({ score: saved.score, total: saved.total, answers: saved.answers, saved: true, reward: saved.reward });
     } catch (e) {
       setSaveError(friendlyFileError(e));
-      setResult({ score: local, total: roundToSave.items.length, answers: roundAnswers, saved: false });
+      setResult({ score: local, total: roundToSave.items.length, answers: roundAnswers, saved: false, reward: null });
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -353,6 +354,8 @@ function Results({
         </Text>
       </View>
 
+      {result.reward ? <RewardCard reward={result.reward} /> : null}
+
       {saveError ? (
         <>
           <FormMessage message={`${saveError} Your score isn't saved yet.`} />
@@ -383,6 +386,48 @@ function Results({
   );
 }
 
+/** XP, streak and new badges from this round (worked out by the server). */
+function RewardCard({ reward }: { reward: AttemptReward }) {
+  const colors = useBrandColors();
+  const badges = BADGES.filter((b) => reward.newBadges.includes(b.key));
+
+  const xpLine =
+    reward.bonusXp > 0 ? `+${reward.baseXp} XP  ·  +${reward.bonusXp} perfect bonus` : `+${reward.xp} XP`;
+  const label = [
+    reward.capped ? 'No XP: daily limit reached for this quiz' : `${reward.xp} XP earned`,
+    reward.levelUp ? `Level up, now level ${reward.level}` : null,
+    reward.goalJustMet ? `Daily goal done, streak ${reward.streak} days` : null,
+    ...badges.map((b) => `New badge: ${b.title}`),
+  ]
+    .filter(Boolean)
+    .join('. ');
+
+  return (
+    <View style={[styles.rewardCard, { borderColor: colors.accent }]} accessible accessibilityLabel={label}>
+      {reward.capped ? (
+        <Text style={[styles.rewardNote, { color: colors.textSecondary }]}>
+          No XP this time: this quiz already gave you XP 3 times today. Your score is still saved.
+        </Text>
+      ) : (
+        <Text style={[styles.rewardXp, { color: colors.text }]}>⭐ {xpLine}</Text>
+      )}
+      {reward.levelUp ? (
+        <Text style={[styles.rewardLine, { color: colors.text }]}>⬆️ Level up! You&apos;re now level {reward.level}.</Text>
+      ) : null}
+      {reward.goalJustMet ? (
+        <Text style={[styles.rewardLine, { color: colors.text }]}>
+          🔥 Daily goal done. Streak: {reward.streak} {reward.streak === 1 ? 'day' : 'days'}
+        </Text>
+      ) : null}
+      {badges.map((b) => (
+        <Text key={b.key} style={[styles.rewardLine, { color: colors.text }]}>
+          {b.emoji} New badge: {b.title}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   loading: { marginTop: Spacing.five },
   progressWrap: { gap: 6 },
@@ -407,6 +452,10 @@ const styles = StyleSheet.create({
   scoreEmoji: { fontSize: 44 },
   score: { fontSize: 40, fontWeight: '900' },
   scoreMessage: { fontSize: 15, textAlign: 'center', lineHeight: 21 },
+  rewardCard: { borderRadius: Radius.card, borderWidth: 1.5, padding: Spacing.three, gap: 6, alignItems: 'center' },
+  rewardXp: { fontSize: 18, fontWeight: '900', textAlign: 'center' },
+  rewardLine: { fontSize: 14, fontWeight: '700', textAlign: 'center' },
+  rewardNote: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
   sectionTitle: { fontSize: 15, fontWeight: '800', marginTop: Spacing.two },
   missedCard: { borderRadius: Radius.card, padding: Spacing.three, gap: 6 },
   missedPrompt: { fontSize: 15, fontWeight: '700', lineHeight: 21 },

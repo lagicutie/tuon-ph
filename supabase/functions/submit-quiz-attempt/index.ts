@@ -1,11 +1,21 @@
-// Tuon PH T-003: saves a finished quiz attempt. The score is worked out here from
-// the saved quiz items, never taken from the app. (XP will be awarded here later.)
+// Tuon PH T-003/T-004: saves a finished quiz attempt, then awards XP, the streak and
+// badges. The score is worked out here from the saved quiz items, never taken from
+// the app, and the reward rules live in ../_shared/rewards.ts.
 //
 // Deploy: npx supabase functions deploy submit-quiz-attempt --project-ref <ref>
 
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
 import { MAX_GIVEN_CHARS, scoreAttempt, type GivenAnswer } from '../_shared/quiz-answers.ts';
+import {
+  computeReward,
+  EMPTY_STATS,
+  levelFor,
+  manilaDate,
+  manilaDayStart,
+  type AttemptReward,
+  type UserStats,
+} from '../_shared/rewards.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -111,5 +121,97 @@ Deno.serve(async (req) => {
     return json({ error: 'Could not save your score. Try again.' }, 500);
   }
 
-  return json({ attemptId: attempt.id, score, total, answers: checked });
+  // The score is saved even if the reward step fails; the app then just shows no XP.
+  let reward: AttemptReward | null = null;
+  try {
+    reward = await awardAttempt(admin, {
+      userId: user.id,
+      quizId,
+      attemptId: attempt.id,
+      createdAt: attempt.created_at,
+      isRetry,
+      score,
+      total,
+    });
+  } catch (e) {
+    console.error('award reward failed', e);
+  }
+
+  return json({ attemptId: attempt.id, score, total, answers: checked, reward });
 });
+
+/** How many times to re-read and retry when another save changed the stats first. */
+const MAX_REWARD_TRIES = 4;
+
+/**
+ * Works out and saves this attempt's XP, streak and badges. apply_quiz_reward only
+ * writes if the stats are still the version read here; otherwise read again and redo.
+ */
+async function awardAttempt(
+  admin: SupabaseClient,
+  a: { userId: string; quizId: string; attemptId: string; createdAt: string; isRetry: boolean; score: number; total: number },
+): Promise<AttemptReward> {
+  const today = manilaDate(new Date(a.createdAt));
+
+  for (let tryNo = 0; tryNo < MAX_REWARD_TRIES; tryNo++) {
+    const [statsRes, badgesRes, rewardedRes] = await Promise.all([
+      admin
+        .from('user_stats')
+        .select('xp, quizzes_finished, current_streak, longest_streak, last_goal_date, version')
+        .eq('user_id', a.userId)
+        .maybeSingle(),
+      admin.from('user_badges').select('badge').eq('user_id', a.userId),
+      admin
+        .from('quiz_attempts')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', a.userId)
+        .eq('quiz_id', a.quizId)
+        .gt('xp', 0)
+        .neq('id', a.attemptId)
+        .gte('created_at', manilaDayStart(today)),
+    ]);
+    if (statsRes.error) throw statsRes.error;
+    if (badgesRes.error) throw badgesRes.error;
+    if (rewardedRes.error) throw rewardedRes.error;
+
+    const stats: UserStats = (statsRes.data as UserStats | null) ?? EMPTY_STATS;
+    const reward = computeReward({
+      stats,
+      earned: (badgesRes.data ?? []).map((b) => b.badge as string),
+      isRetry: a.isRetry,
+      score: a.score,
+      total: a.total,
+      rewardedToday: rewardedRes.count ?? 0,
+      today,
+    });
+
+    const { data: applied, error } = await admin.rpc('apply_quiz_reward', {
+      p_user_id: a.userId,
+      p_attempt_id: a.attemptId,
+      p_expected_version: stats.version,
+      p_attempt_xp: reward.xp,
+      p_xp: reward.stats.xp,
+      p_quizzes_finished: reward.stats.quizzes_finished,
+      p_current_streak: reward.stats.current_streak,
+      p_longest_streak: reward.stats.longest_streak,
+      p_last_goal_date: reward.stats.last_goal_date,
+      p_new_badges: reward.newBadges,
+    });
+    if (error) throw error;
+    if (applied !== true) continue; // Someone else saved first: read again.
+
+    return {
+      xp: reward.xp,
+      baseXp: reward.baseXp,
+      bonusXp: reward.bonusXp,
+      capped: reward.capped,
+      totalXp: reward.stats.xp,
+      level: levelFor(reward.stats.xp).level,
+      levelUp: reward.levelUp,
+      streak: reward.stats.current_streak,
+      goalJustMet: reward.goalJustMet,
+      newBadges: reward.newBadges,
+    };
+  }
+  throw new Error('stats kept changing; gave up');
+}
