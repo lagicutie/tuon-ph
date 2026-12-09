@@ -1,5 +1,5 @@
 import { TabList, TabSlot, TabTrigger, Tabs, type TabTriggerSlotProps } from 'expo-router/ui';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -29,21 +29,31 @@ export default function AppTabs() {
   return (
     <Tabs>
       <TabSlot style={[styles.slot, { backgroundColor: colors.background }]} />
-      {/* asChild: on web, expo-router refuses a style array on a <Slot> child (white page), so flatten it. */}
+      {/*
+        expo-router only connects TabTriggers that are direct children of <TabList> (or of its
+        asChild element). TabBar draws both layers of the bar itself, so the triggers stay direct
+        children; nesting them in another View left every tab unconnected (taps did nothing on web).
+      */}
       <TabList asChild>
-        <View
-          style={StyleSheet.flatten([styles.barWrap, { paddingBottom: Math.max(insets.bottom, Spacing.two) }])}
-          pointerEvents="box-none">
-          <View style={[styles.bar, { backgroundColor: colors.field, borderColor: colors.border }]}>
-            {TABS.map((tab) => (
-              <TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
-                <TabButton icon={tab.icon} label={tab.label} />
-              </TabTrigger>
-            ))}
-          </View>
-        </View>
+        <TabBar bottomInset={Math.max(insets.bottom, Spacing.two)}>
+          {TABS.map((tab) => (
+            <TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
+              <TabButton icon={tab.icon} label={tab.label} />
+            </TabTrigger>
+          ))}
+        </TabBar>
       </TabList>
     </Tabs>
+  );
+}
+
+/** The floating bar. Ignores TabList's own row style; the layout is set here. */
+function TabBar({ bottomInset, children }: { bottomInset: number; children: ReactNode; style?: unknown }) {
+  const colors = useBrandColors();
+  return (
+    <View style={[styles.barWrap, { paddingBottom: bottomInset }]} pointerEvents="box-none">
+      <View style={[styles.bar, { backgroundColor: colors.field, borderColor: colors.border }]}>{children}</View>
+    </View>
   );
 }
 

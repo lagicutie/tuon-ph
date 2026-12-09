@@ -31,8 +31,20 @@ const mc = (overrides: Partial<RawQuizItem> = {}): RawQuizItem => ({
 describe('parseQuizSettings', () => {
   it('accepts valid settings and drops unknown types', () => {
     expect(parseQuizSettings({ types: ['true_false', 'essay'], count: 10, difficulty: 'hard' })).toEqual({
-      settings: { types: ['true_false'], count: 10, difficulty: 'hard' },
+      settings: { types: ['true_false'], count: 10, difficulty: 'hard', language: 'en' },
     });
+  });
+
+  it('keeps a chosen explanation language and rejects unknown ones', () => {
+    expect(parseQuizSettings({ types: ['true_false'], count: 5, difficulty: 'easy', language: 'taglish' })).toEqual({
+      settings: { types: ['true_false'], count: 5, difficulty: 'easy', language: 'taglish' },
+    });
+    expect(parseQuizSettings({ types: ['true_false'], count: 5, difficulty: 'easy', language: 'hiligaynon' })).toHaveProperty(
+      'settings.language',
+      'hiligaynon',
+    );
+    expect(parseQuizSettings({ types: ['true_false'], count: 5, difficulty: 'easy', language: 'cebuano' })).toHaveProperty('error');
+    expect(parseQuizSettings({ types: ['true_false'], count: 5, difficulty: 'easy', language: null })).toHaveProperty('error');
   });
 
   it('rejects missing types, odd counts and unknown difficulty', () => {
@@ -86,6 +98,15 @@ describe('typeMix and buildQuizPrompt', () => {
     expect(user).toContain('Valid pages: 1, 2.');
     expect(user).toContain('Item 3 cites page 9.');
     expect(user).toContain('Write exactly 5 quiz items');
+    expect(user).toContain('clear, simple English');
+  });
+
+  it('asks for explanations in the chosen language only', () => {
+    const taglish = buildQuizPrompt({ ...settings, language: 'taglish' }, 'x', [1]).user;
+    expect(taglish).toContain('natural Taglish');
+    expect(taglish).toContain('keep the question, choices and answers in the language of the pages');
+    expect(taglish).not.toContain('clear, simple English');
+    expect(buildQuizPrompt({ ...settings, language: 'hiligaynon' }, 'x', [1]).user).toContain('Hiligaynon (Ilonggo)');
   });
 });
 
@@ -161,7 +182,10 @@ describe('quiz display helpers', () => {
 
   it('summarizes a quiz', () => {
     expect(quizSummaryText({ item_count: 10, settings: { types: ['multiple_choice', 'true_false'], count: 10, difficulty: 'medium' } })).toBe(
-      '10 items · Medium · Multiple choice, True or false',
+      '10 items · Medium · Multiple choice, True or false · English',
+    );
+    expect(quizSummaryText({ item_count: 5, settings: { types: ['true_false'], count: 5, difficulty: 'easy', language: 'hiligaynon' } })).toBe(
+      '5 items · Easy · True or false · Hiligaynon',
     );
   });
 });

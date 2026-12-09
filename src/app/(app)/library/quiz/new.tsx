@@ -16,7 +16,9 @@ import {
   DEFAULT_QUIZ_SETTINGS,
   DIFFICULTIES,
   DIFFICULTY_LABELS,
+  EXPLANATION_LANGUAGES,
   ITEM_COUNTS,
+  LANGUAGE_LABELS,
   QUESTION_TYPE_LABELS,
   QUESTION_TYPES,
   toggleQuestionType,
@@ -24,7 +26,7 @@ import {
 } from '@/lib/quiz';
 import { generateQuiz } from '@/lib/quiz-api';
 
-/** Create quiz: choose question types, number of items and difficulty, then generate. */
+/** Create quiz: choose question types, number of items, difficulty and explanation language, then generate. */
 export default function NewQuizScreen() {
   const colors = useBrandColors();
   const insets = useSafeAreaInsets();
@@ -98,6 +100,25 @@ export default function NewQuizScreen() {
         ))}
       </View>
 
+      <Text style={[styles.sectionTitle, { color: colors.text }]} accessibilityRole="header">
+        Explanation language
+      </Text>
+      <View style={styles.chips}>
+        {EXPLANATION_LANGUAGES.map((language) => (
+          <Chip
+            key={language}
+            label={language === 'hiligaynon' ? 'Hiligaynon (beta)' : LANGUAGE_LABELS[language]}
+            selected={(settings.language ?? 'en') === language}
+            onPress={busy ? undefined : () => setSettings((s) => ({ ...s, language }))}
+          />
+        ))}
+      </View>
+      <Text style={[styles.hint, { color: colors.textSecondary }]}>
+        {settings.language === 'hiligaynon'
+          ? 'Hiligaynon is in beta: explanations may not be perfect yet. Questions and answers stay in your file’s language.'
+          : 'Questions and answers stay in your file’s language; only the explanations change.'}
+      </Text>
+
       <FormMessage message={error} />
       {busy ? (
         <Text style={[styles.stage, { color: colors.textSecondary }]} accessibilityLiveRegion="polite">
@@ -114,4 +135,5 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 15, fontWeight: '800', marginTop: Spacing.two },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   stage: { fontSize: 14, textAlign: 'center' },
+  hint: { fontSize: 13, lineHeight: 18 },
 });

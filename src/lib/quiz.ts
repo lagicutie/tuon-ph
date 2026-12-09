@@ -2,16 +2,18 @@
 
 import {
   DIFFICULTIES,
+  EXPLANATION_LANGUAGES,
   ITEM_COUNTS,
   QUESTION_TYPES,
   type Difficulty,
+  type ExplanationLanguage,
   type ItemCount,
   type QuestionType,
   type QuizSettings,
 } from '../../supabase/functions/_shared/quiz-rules';
 
-export { DIFFICULTIES, ITEM_COUNTS, QUESTION_TYPES };
-export type { Difficulty, ItemCount, QuestionType, QuizSettings };
+export { DIFFICULTIES, EXPLANATION_LANGUAGES, ITEM_COUNTS, QUESTION_TYPES };
+export type { Difficulty, ExplanationLanguage, ItemCount, QuestionType, QuizSettings };
 export { isCorrect, missedItems, normalizeAnswer, scoreAttempt } from '../../supabase/functions/_shared/quiz-answers';
 export type { CheckedAnswer, GivenAnswer } from '../../supabase/functions/_shared/quiz-answers';
 
@@ -19,6 +21,7 @@ export const DEFAULT_QUIZ_SETTINGS: QuizSettings = {
   types: ['multiple_choice', 'true_false'],
   count: 10,
   difficulty: 'medium',
+  language: 'en',
 };
 
 export const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
@@ -32,6 +35,12 @@ export const DIFFICULTY_LABELS: Record<Difficulty, string> = {
   easy: 'Easy',
   medium: 'Medium',
   hard: 'Hard',
+};
+
+export const LANGUAGE_LABELS: Record<ExplanationLanguage, string> = {
+  en: 'English',
+  taglish: 'Taglish',
+  hiligaynon: 'Hiligaynon',
 };
 
 /** A quiz as listed under its file in the Library. */
@@ -67,8 +76,9 @@ export function toggleQuestionType(types: readonly QuestionType[], type: Questio
   return QUESTION_TYPES.filter((t) => t === type || types.includes(t));
 }
 
-/** "10 items · Medium · Multiple choice, True or false" */
+/** "10 items · Medium · Multiple choice, True or false · Taglish" (older quizzes: English). */
 export function quizSummaryText(quiz: Pick<QuizSummary, 'settings' | 'item_count'>): string {
   const types = quiz.settings.types.map((t) => QUESTION_TYPE_LABELS[t]).join(', ');
-  return `${quiz.item_count} items · ${DIFFICULTY_LABELS[quiz.settings.difficulty]} · ${types}`;
+  const language = LANGUAGE_LABELS[quiz.settings.language ?? 'en'];
+  return `${quiz.item_count} items · ${DIFFICULTY_LABELS[quiz.settings.difficulty]} · ${types} · ${language}`;
 }
