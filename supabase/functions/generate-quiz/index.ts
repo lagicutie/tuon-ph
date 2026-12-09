@@ -1,7 +1,10 @@
-// Tuon PH T-002: makes a quiz from one of the student's Ready files with Claude,
+// Tuon PH T-002: makes a quiz from one of the student's Ready files with AI,
 // checks every question, and saves it. Regenerate replaces an existing quiz.
 //
-// Secret:  npx supabase secrets set ANTHROPIC_API_KEY=... --project-ref <ref>
+// AI provider (Supabase secrets):
+//   GROQ_API_KEY       free Groq plan, model openai/gpt-oss-120b (used when set)
+//   ANTHROPIC_API_KEY  Claude Haiku 5.5 (paid; used if there is no Groq key)
+//   AI_PROVIDER        optional: "groq" or "anthropic" to choose when both keys are set
 // Deploy:  npx supabase functions deploy generate-quiz --project-ref <ref>
 
 import Anthropic from 'npm:@anthropic-ai/sdk@1.18.0';
@@ -22,9 +25,10 @@ import {
   type Section,
 } from '../_shared/quiz-rules.ts';
 
-const MODEL = 'claude-haiku-5-5';
 const ATTEMPTS = 2; // the first try, plus one retry if the output fails the checks
 const FRIENDLY_FAIL = "Couldn't make the quiz. Try again.";
+const NOT_SET_UP = "The quiz maker isn't set up yet. Please tell the Tuon PH team.";
+const BUSY = 'The quiz maker is busy right now. Try again in a minute.';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -53,7 +57,7 @@ function serviceKey(): string {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The JSON shape Claude must return. Only the chosen question types are allowed. */
+/** The JSON shape the AI must return. Only the chosen question types are allowed. */
 function quizSchema(types: QuestionType[]) {
   return z.object({
     items: z.array(
@@ -71,65 +75,197 @@ function quizSchema(types: QuestionType[]) {
   });
 }
 
+/** Plain JSON Schema of quizSchema, for Groq's strict mode (every field required, no extras). */
+function quizJsonSchema(types: QuestionType[]) {
+  const strings = { type: 'array', items: { type: 'string' } };
+  return {
+    type: 'object',
+    properties: {
+      items: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            type: { type: 'string', enum: types },
+            prompt: { type: 'string' },
+            choices: strings,
+            answer: { type: 'string' },
+            accepted_answers: strings,
+            explanation: { type: 'string' },
+            source_page: { type: 'integer' },
+          },
+          required: ['type', 'prompt', 'choices', 'answer', 'accepted_answers', 'explanation', 'source_page'],
+          additionalProperties: false,
+        },
+      },
+    },
+    required: ['items'],
+    additionalProperties: false,
+  };
+}
+
 class QuizError extends Error {
   constructor(message: string, readonly status = 502) {
     super(message);
   }
 }
 
+/** What one AI call gives back: the raw JSON, or why it should be retried. */
+type AskResult = { output: unknown } | { retry: string };
+
+type Provider = {
+  model: string;
+  /** How much of the file's text fits in one request for this provider. */
+  maxSourceChars: number;
+  ask(system: string, user: string, settings: QuizSettings): Promise<AskResult>;
+};
+
+/**
+ * Groq free plan. Its per-minute token limit is small (about 8K on the free table),
+ * so less of the file is sent: about 12,000 characters, sampled across the pages.
+ */
+function groqProvider(apiKey: string): Provider {
+  const model = 'openai/gpt-oss-120b';
+  return {
+    model,
+    maxSourceChars: 12_000,
+    async ask(system, user, settings) {
+      let res: Response;
+      try {
+        res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model,
+            messages: [
+              { role: 'system', content: system },
+              { role: 'user', content: user },
+            ],
+            response_format: {
+              type: 'json_schema',
+              json_schema: { name: 'quiz', strict: true, schema: quizJsonSchema(settings.types) },
+            },
+            reasoning_effort: 'low',
+            max_completion_tokens: 4000,
+          }),
+          signal: AbortSignal.timeout(60_000),
+        });
+      } catch (error) {
+        console.error('Groq request failed', error);
+        throw new QuizError(FRIENDLY_FAIL);
+      }
+
+      if (res.status === 401 || res.status === 403) {
+        console.error('Groq key rejected', await res.text());
+        throw new QuizError(NOT_SET_UP, 500);
+      }
+      if (res.status === 429 || res.status === 413) {
+        console.error('Groq limit', res.status, await res.text());
+        throw new QuizError(BUSY, 429);
+      }
+      if (!res.ok) {
+        const detail = await res.text();
+        console.error('Groq API error', res.status, detail.slice(0, 500));
+        if (res.status === 400) return { retry: 'The output did not match the required JSON format.' };
+        throw new QuizError(FRIENDLY_FAIL);
+      }
+
+      const data = await res.json();
+      const choice = data?.choices?.[0];
+      if (choice?.finish_reason === 'length') return { retry: 'The output was cut off. Keep each item short.' };
+      try {
+        return { output: JSON.parse(choice?.message?.content ?? '') };
+      } catch {
+        return { retry: 'The output was not valid JSON in the required format.' };
+      }
+    },
+  };
+}
+
+/** Claude Haiku 5.5 (paid). Can read much more of the file per quiz. */
+function anthropicProvider(apiKey: string): Provider {
+  const model = 'claude-haiku-5-5';
+  const client = new Anthropic({ apiKey, timeout: 60_000, maxRetries: 1 });
+  return {
+    model,
+    maxSourceChars: 100_000,
+    async ask(system, user, settings) {
+      let response;
+      try {
+        response = await client.messages.parse({
+          model,
+          max_tokens: 16000,
+          system,
+          messages: [{ role: 'user', content: user }],
+          output_config: { effort: 'medium', format: zodOutputFormat(quizSchema(settings.types)) },
+        });
+      } catch (error) {
+        if (error instanceof Anthropic.AuthenticationError) {
+          console.error('Anthropic key rejected', error.message);
+          throw new QuizError(NOT_SET_UP, 500);
+        }
+        if (error instanceof Anthropic.RateLimitError) throw new QuizError(BUSY, 429);
+        if (error instanceof Anthropic.APIError) {
+          console.error('Anthropic API error', error.status, error.message);
+          throw new QuizError(FRIENDLY_FAIL);
+        }
+        console.error('could not parse Claude output', error);
+        return { retry: 'The output was not valid JSON in the required format.' };
+      }
+      if (response.stop_reason === 'refusal') {
+        console.error('refusal', response.stop_details);
+        throw new QuizError("This file couldn't be turned into a quiz. Try a different file.", 422);
+      }
+      if (response.stop_reason === 'max_tokens' || !response.parsed_output) {
+        return { retry: 'The output was cut off or incomplete. Keep each item short.' };
+      }
+      return { output: response.parsed_output };
+    },
+  };
+}
+
+/** Groq when its key is set (free), otherwise Claude. AI_PROVIDER can force one. */
+function chooseProvider(): Provider | null {
+  const groqKey = Deno.env.get('GROQ_API_KEY');
+  const anthropicKey = Deno.env.get('ANTHROPIC_API_KEY');
+  const wanted = Deno.env.get('AI_PROVIDER');
+  if (wanted === 'anthropic' && anthropicKey) return anthropicProvider(anthropicKey);
+  if (wanted === 'groq' && groqKey) return groqProvider(groqKey);
+  if (groqKey) return groqProvider(groqKey);
+  if (anthropicKey) return anthropicProvider(anthropicKey);
+  return null;
+}
+
 async function generateItems(
-  client: Anthropic,
+  provider: Provider,
   settings: QuizSettings,
   sourceText: string,
   pages: number[],
 ): Promise<QuizItemDraft[]> {
   const validPages = new Set(pages);
-  const format = zodOutputFormat(quizSchema(settings.types));
+  const schema = quizSchema(settings.types);
   let problems: string[] = [];
 
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
     const { system, user } = buildQuizPrompt(settings, sourceText, pages, problems);
-    let response;
-    try {
-      response = await client.messages.parse({
-        model: MODEL,
-        max_tokens: 16000,
-        system,
-        messages: [{ role: 'user', content: user }],
-        output_config: { effort: 'medium', format },
-      });
-    } catch (error) {
-      if (error instanceof Anthropic.AuthenticationError) {
-        console.error('Anthropic key rejected', error.message);
-        throw new QuizError("The quiz maker isn't set up yet. Please tell the Tuon PH team.", 500);
-      }
-      if (error instanceof Anthropic.RateLimitError) {
-        throw new QuizError('The quiz maker is busy right now. Try again in a minute.', 429);
-      }
-      if (error instanceof Anthropic.APIError) {
-        console.error('Anthropic API error', error.status, error.message);
-        throw new QuizError(FRIENDLY_FAIL);
-      }
-      // Output that didn't match the schema: try again.
-      console.error(`attempt ${attempt}: could not parse output`, error);
-      problems = ['The output was not valid JSON in the required format.'];
+    const result = await provider.ask(system, user, settings);
+    if ('retry' in result) {
+      console.error(`attempt ${attempt}: ${result.retry}`);
+      problems = [result.retry];
       continue;
     }
 
-    if (response.stop_reason === 'refusal') {
-      console.error('refusal', response.stop_details);
-      throw new QuizError("This file couldn't be turned into a quiz. Try a different file.", 422);
-    }
-    if (response.stop_reason === 'max_tokens' || !response.parsed_output) {
-      console.error(`attempt ${attempt}: incomplete output (${response.stop_reason})`);
-      problems = ['The output was cut off or incomplete. Keep each item short.'];
+    // Validate the shape with zod, then the quiz rules (types, choices, pages...).
+    const shape = schema.safeParse(result.output);
+    if (!shape.success) {
+      console.error(`attempt ${attempt}: wrong shape`, shape.error.issues.slice(0, 5));
+      problems = ['The output did not match the required JSON format.'];
       continue;
     }
-
-    const result = checkQuizItems(response.parsed_output.items as RawQuizItem[], settings, validPages);
-    if (result.ok) return result.items;
-    console.error(`attempt ${attempt}: failed checks`, result.problems);
-    problems = result.problems;
+    const checked = checkQuizItems(shape.data.items as RawQuizItem[], settings, validPages);
+    if (checked.ok) return checked.items;
+    console.error(`attempt ${attempt}: failed checks`, checked.problems);
+    problems = checked.problems;
   }
 
   throw new QuizError(FRIENDLY_FAIL);
@@ -139,10 +275,10 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
-  const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
-  if (!apiKey) {
-    console.error('ANTHROPIC_API_KEY secret is not set');
-    return json({ error: "The quiz maker isn't set up yet. Please tell the Tuon PH team." }, 500);
+  const provider = chooseProvider();
+  if (!provider) {
+    console.error('No AI key: set GROQ_API_KEY or ANTHROPIC_API_KEY');
+    return json({ error: NOT_SET_UP }, 500);
   }
 
   // Admin client: bypasses RLS, so every query below checks ownership explicitly.
@@ -205,14 +341,13 @@ Deno.serve(async (req) => {
   if (sectionsError) return json({ error: 'Could not load the file text.' }, 500);
   if (!sections?.length) return json({ error: 'This file has no readable text.' }, 422);
 
-  const picked = pickSections(sections as Section[]);
+  const picked = pickSections(sections as Section[], provider.maxSourceChars);
   const pages = [...new Set(picked.map((s) => s.page))].sort((a, b) => a - b);
 
-  // 5. Ask Claude, check the answer (one retry), then save.
-  const client = new Anthropic({ apiKey, timeout: 60_000, maxRetries: 1 });
+  // 5. Ask the AI, check the answer (one retry), then save.
   let items: QuizItemDraft[];
   try {
-    items = await generateItems(client, settings, formatSourceText(picked), pages);
+    items = await generateItems(provider, settings, formatSourceText(picked), pages);
   } catch (error) {
     if (error instanceof QuizError) return json({ error: error.message }, error.status);
     console.error('generate failed', error);
@@ -221,7 +356,7 @@ Deno.serve(async (req) => {
 
   const { data: quiz, error: quizError } = await admin
     .from('quizzes')
-    .insert({ user_id: user.id, file_id: fileId, settings, item_count: items.length, model: MODEL })
+    .insert({ user_id: user.id, file_id: fileId, settings, item_count: items.length, model: provider.model })
     .select('id')
     .single();
   if (quizError || !quiz) {

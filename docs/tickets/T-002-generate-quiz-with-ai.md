@@ -43,6 +43,8 @@ A server function sends **only that file's extracted sections** to the AI, asks 
 
 - 2026-12-09: built. Migration `20261209020000_create_quizzes.sql`, Edge Function `generate-quiz` (deployed), shared rules in `supabase/functions/_shared/quiz-rules.ts`, screens `library/quiz/new.tsx` and `library/quiz/[id].tsx`. `subject_id` is not stored on `quizzes`: the subject comes from the file, so moving a file moves its quizzes. Haiku 5.5 has no server-side fallback, so a refusal shows a friendly message. Quiz answers are readable by the student for now (T-003 should move scoring to the server).
 
+- 2026-12-09: the Anthropic account had no credit, so the team switched to the **free Groq plan** (`openai/gpt-oss-120b`, strict JSON schema, `reasoning_effort: low`). `generate-quiz` uses Groq when `GROQ_API_KEY` is set and Claude Haiku 5.5 otherwise (`AI_PROVIDER` can force one). Groq's free per-minute token limit is small, so about 12,000 characters of the file are sent per quiz, sampled across the pages.
+
 ## Assumptions
 - Item counts are limited to 5, 10 or 15 to keep generation fast and costs low.
 - One quiz per generation. Regenerate replaces it instead of keeping old versions.
