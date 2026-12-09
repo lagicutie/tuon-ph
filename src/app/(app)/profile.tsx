@@ -1,20 +1,30 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { BrandButton } from '@/components/auth/brand-button';
 import { FormMessage } from '@/components/auth/form-message';
+import { ProgressSection } from '@/components/progress-section';
 import { TabScreen } from '@/components/tab-screen';
 import { Radius, Spacing } from '@/constants/theme';
 import { useBrandColors } from '@/hooks/use-brand-colors';
+import { useProgress } from '@/hooks/use-progress';
 import { friendlyAuthError } from '@/lib/auth-validation';
 import { useAuth } from '@/providers/auth-provider';
 
-/** Figma "Profile" (top card). Stats, streak and collection come later. */
+/** Figma "Profile": account card, then Progress (T-006), then Log out. */
 export default function ProfileScreen() {
   const colors = useBrandColors();
   const { session, signOut } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { progress, error: progressError, reload } = useProgress();
+  const [refreshing, setRefreshing] = useState(false);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await reload();
+    setRefreshing(false);
+  };
 
   const username = (session?.user.user_metadata?.username as string | undefined) ?? 'Student';
   const email = session?.user.email ?? '';
@@ -32,7 +42,7 @@ export default function ProfileScreen() {
   };
 
   return (
-    <TabScreen title="Profile">
+    <TabScreen title="Profile" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
       <View style={[styles.card, { backgroundColor: colors.field }]}>
         <View style={[styles.avatar, { borderColor: colors.accent, backgroundColor: colors.background }]}>
           <Text style={styles.avatarEmoji} accessibilityElementsHidden importantForAccessibility="no">
@@ -48,6 +58,8 @@ export default function ProfileScreen() {
           </Text>
         </View>
       </View>
+
+      <ProgressSection progress={progress} error={progressError} onRetry={reload} />
 
       <FormMessage message={error} />
       <BrandButton label="Log out" variant="outline" onPress={handleSignOut} loading={signingOut} />

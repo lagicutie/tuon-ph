@@ -10,8 +10,10 @@ import { EmptyState } from '@/components/empty-state';
 import { TabScreen } from '@/components/tab-screen';
 import { Radius, Spacing } from '@/constants/theme';
 import { useBrandColors } from '@/hooks/use-brand-colors';
+import { useProgress } from '@/hooks/use-progress';
 import { fileStatusText, friendlyFileError, groupFilesBySubject, type StudyFile } from '@/lib/files';
 import { listFiles, retryExtraction } from '@/lib/files-api';
+import { masteryLabel, type Mastery } from '@/lib/progress';
 import { quizSummaryText } from '@/lib/quiz';
 
 /** Check again this often while any file is still being read. */
@@ -27,6 +29,7 @@ export default function LibraryScreen() {
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const loadingRef = useRef(false);
+  const { progress } = useProgress();
 
   const load = useCallback(async () => {
     if (loadingRef.current) return;
@@ -105,7 +108,7 @@ export default function LibraryScreen() {
               {group.subjectName}
             </Text>
             {group.files.map((file) => (
-              <FileCard key={file.id} file={file} onRetried={load} />
+              <FileCard key={file.id} file={file} mastery={progress?.byFile[file.id]} onRetried={load} />
             ))}
           </View>
         ))}
@@ -123,7 +126,7 @@ export default function LibraryScreen() {
   );
 }
 
-function FileCard({ file, onRetried }: { file: StudyFile; onRetried: () => void }) {
+function FileCard({ file, mastery, onRetried }: { file: StudyFile; mastery?: Mastery; onRetried: () => void }) {
   const colors = useBrandColors();
   const [retrying, setRetrying] = useState(false);
   const [retryError, setRetryError] = useState<string | null>(null);
@@ -172,6 +175,12 @@ function FileCard({ file, onRetried }: { file: StudyFile; onRetried: () => void 
             </Text>
           ))}
         </View>
+      ) : null}
+
+      {mastery ? (
+        <Text style={[styles.mastery, { color: colors.textSecondary }]}>
+          📈 {mastery.percent}% mastery · {masteryLabel(mastery)}
+        </Text>
       ) : null}
 
       {file.status === 'failed' && file.error ? (
@@ -235,6 +244,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   errorText: { fontSize: 13, lineHeight: 18 },
+  mastery: { fontSize: 13, fontWeight: '700' },
   quizzes: { gap: 6 },
   quizRow: {
     flexDirection: 'row',

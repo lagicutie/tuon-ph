@@ -108,6 +108,7 @@ function Progress({ stats, today }: { stats: UserStats; today: string }) {
       </View>
 
       <BrandButton label="Continue studying" onPress={() => router.navigate('/library')} />
+      <BrandButton label="See your progress" variant="outline" onPress={() => router.navigate('/profile')} />
     </>
   );
 }
