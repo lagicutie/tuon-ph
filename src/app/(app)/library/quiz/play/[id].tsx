@@ -40,6 +40,8 @@ export default function PlayQuizScreen() {
   const [typed, setTyped] = useState('');
   const [result, setResult] = useState<Result | null>(null);
   const [saving, setSaving] = useState(false);
+  // Set at once (unlike state), so a fast double tap on "See results" can't save the round twice (issue #10).
+  const savingRef = useRef(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   // "Leave quiz?" while a round is in progress (not on the Results screen).
@@ -74,7 +76,8 @@ export default function PlayQuizScreen() {
   };
 
   const finish = async (roundToSave: Round, roundAnswers: CheckedAnswer[]) => {
-    if (!quiz) return;
+    if (!quiz || savingRef.current) return;
+    savingRef.current = true;
     const local = roundAnswers.filter((a) => a.correct).length;
     setSaving(true);
     setSaveError(null);
@@ -90,12 +93,13 @@ export default function PlayQuizScreen() {
       setSaveError(friendlyFileError(e));
       setResult({ score: local, total: roundToSave.items.length, answers: roundAnswers, saved: false });
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
 
   const next = () => {
-    if (!round) return;
+    if (!round || savingRef.current) return;
     setTyped('');
     if (index + 1 < round.items.length) setIndex(index + 1);
     else finish(round, answers);

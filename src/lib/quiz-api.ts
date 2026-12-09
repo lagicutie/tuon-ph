@@ -57,7 +57,7 @@ export async function getQuiz(id: string): Promise<Quiz | null> {
   const { data, error } = await supabase
     .from('quizzes')
     .select(
-      'id, settings, item_count, created_at, file:files(id, name), items:quiz_items(id, type, prompt, choices, answer, accepted_answers, explanation, source_page, position)',
+      'id, settings, item_count, created_at, replaced_by, file:files(id, name), items:quiz_items(id, type, prompt, choices, answer, accepted_answers, explanation, source_page, position)',
     )
     .eq('id', id)
     .order('position', { referencedTable: 'quiz_items' })

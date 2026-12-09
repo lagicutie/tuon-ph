@@ -28,7 +28,9 @@ export async function createSubject(name: string): Promise<Subject> {
 export async function listFiles(): Promise<StudyFile[]> {
   const { data, error } = await supabase.from('files').select(FILE_COLUMNS)
     .order('created_at', { ascending: false })
-    .order('created_at', { referencedTable: 'quizzes', ascending: false });
+    .order('created_at', { referencedTable: 'quizzes', ascending: false })
+    // Quizzes replaced by Regenerate are kept (with their scores) but not listed.
+    .is('quizzes.replaced_at', null);
   if (error) throw error;
   return data as unknown as StudyFile[];
 }

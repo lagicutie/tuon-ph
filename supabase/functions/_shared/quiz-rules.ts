@@ -1,6 +1,8 @@
 // Tuon PH T-002: quiz settings, prompt building and the checks every AI-made
-// question must pass before it is saved. No imports, so the app's Jest tests
-// and the Deno Edge Function share this file.
+// question must pass before it is saved. Only imports other _shared files, so the
+// app's Jest tests and the Deno Edge Function share this file.
+
+import { normalizeAnswer } from './quiz-answers.ts';
 
 export const QUESTION_TYPES = ['multiple_choice', 'true_false', 'identification', 'fill_blank'] as const;
 export type QuestionType = (typeof QUESTION_TYPES)[number];
@@ -206,8 +208,10 @@ export function checkQuizItem(
   if (type === 'multiple_choice') {
     const choices = (raw.choices ?? []).map(clean).filter(Boolean);
     if (choices.length !== 4) return { problem: 'is multiple choice without exactly 4 choices' };
-    if (new Set(choices.map((c) => c.toLowerCase())).size !== 4) return { problem: 'has repeated choices' };
-    const matches = choices.filter((c) => same(c, answer));
+    // Compare the way answers are scored (quiz-answers.ts): "Cell" and "Cell." are the same choice.
+    const keys = choices.map(normalizeAnswer);
+    if (keys.some((k) => !k) || new Set(keys).size !== 4) return { problem: 'has repeated or nearly identical choices' };
+    const matches = choices.filter((c) => normalizeAnswer(c) === normalizeAnswer(answer));
     if (matches.length !== 1) return { problem: 'has an answer that is not exactly one of its choices' };
     return { item: { ...base, choices, answer: matches[0], accepted_answers: [] } };
   }

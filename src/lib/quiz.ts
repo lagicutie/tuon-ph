@@ -55,6 +55,8 @@ export type QuizItem = {
 };
 
 export type Quiz = QuizSummary & {
+  /** Set when Regenerate made a newer set; the old quiz and its scores are kept. */
+  replaced_by: string | null;
   file: { id: string; name: string } | null;
   items: QuizItem[];
 };

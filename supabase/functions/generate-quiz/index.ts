@@ -190,8 +190,9 @@ Deno.serve(async (req) => {
       .eq('id', replaceQuizId)
       .eq('user_id', user.id)
       .eq('file_id', fileId)
+      .is('replaced_at', null)
       .maybeSingle();
-    if (!old) return json({ error: 'Quiz not found.' }, 404);
+    if (!old) return json({ error: 'This quiz was already replaced. Go back to the Library to see the newest one.' }, 404);
   }
 
   // 4. Only this file's extracted text goes to the AI.
@@ -238,8 +239,16 @@ Deno.serve(async (req) => {
     return json({ error: FRIENDLY_FAIL }, 500);
   }
 
-  // Regenerate: the new quiz is saved, so the old one can go.
-  if (replaceQuizId) await admin.from('quizzes').delete().eq('id', replaceQuizId).eq('user_id', user.id);
+  // Regenerate: the new quiz is saved. The old one is only marked as replaced (not deleted),
+  // so the student's saved scores for it are kept (GitHub issue #4).
+  if (replaceQuizId) {
+    const { error: replaceError } = await admin
+      .from('quizzes')
+      .update({ replaced_at: new Date().toISOString(), replaced_by: quiz.id })
+      .eq('id', replaceQuizId)
+      .eq('user_id', user.id);
+    if (replaceError) console.error('mark old quiz replaced failed', replaceError);
+  }
 
   return json({ quizId: quiz.id });
 });

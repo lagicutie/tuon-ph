@@ -101,6 +101,17 @@ describe('checkQuizItem', () => {
     expect(checkQuizItem(mc({ answer: 'Chloroplast' }), settings, pages)).toHaveProperty('problem');
   });
 
+  it('rejects choices that only differ by punctuation, case or accents (issue #1)', () => {
+    expect(checkQuizItem(mc({ choices: ['Cell', 'Cell.', 'Atom', 'Gene'], answer: 'Cell' }), settings, pages)).toHaveProperty('problem');
+    expect(checkQuizItem(mc({ choices: ['Niño', 'Nino', 'Atom', 'Gene'], answer: 'Atom' }), settings, pages)).toHaveProperty('problem');
+    expect(checkQuizItem(mc({ choices: ['"Gene"', 'Gene', 'Atom', 'Cell'], answer: 'Atom' }), settings, pages)).toHaveProperty('problem');
+  });
+
+  it('matches the answer to its choice the same way answers are scored', () => {
+    const result = checkQuizItem(mc({ answer: 'Mitochondria.' }), settings, pages);
+    expect(result).toEqual({ item: expect.objectContaining({ answer: 'Mitochondria' }) });
+  });
+
   it('rejects a page that is not in the file, and types that were not chosen', () => {
     expect(checkQuizItem(mc({ source_page: 9 }), settings, pages)).toHaveProperty('problem');
     expect(checkQuizItem(mc({ source_page: 1.5 }), settings, pages)).toHaveProperty('problem');

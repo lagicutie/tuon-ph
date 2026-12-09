@@ -81,6 +81,17 @@ export default function QuizScreen() {
       <>
         <Text style={[styles.summary, { color: colors.textSecondary }]}>{quizSummaryText(quiz)}</Text>
 
+        {quiz.replaced_by ? (
+          <>
+            <FormMessage tone="info" message="You made a newer set of questions for this file. Your scores on this set are still saved." />
+            <BrandButton
+              label="Open the newer quiz"
+              variant="outline"
+              onPress={() => router.replace({ pathname: '/library/quiz/[id]', params: { id: quiz.replaced_by! } })}
+            />
+          </>
+        ) : null}
+
         <BrandButton
           label="Start quiz"
           onPress={() => router.push({ pathname: '/library/quiz/play/[id]', params: { id: quiz.id } })}
@@ -109,7 +120,7 @@ export default function QuizScreen() {
         {confirming ? (
           <View style={[styles.confirm, { backgroundColor: colors.field }]}>
             <Text style={[styles.confirmText, { color: colors.text }]}>
-              Replace this quiz with a new set of questions? This one will be deleted.
+              Make a new set of questions? This set leaves your Library, but your past scores are kept.
             </Text>
             <BrandButton label="Yes, make a new set" onPress={regenerate} />
             <BrandButton label="Cancel" variant="outline" onPress={() => setConfirming(false)} />
@@ -120,7 +131,7 @@ export default function QuizScreen() {
             variant="outline"
             onPress={() => setConfirming(true)}
             loading={regenerating}
-            disabled={!quiz.file}
+            disabled={!quiz.file || !!quiz.replaced_by}
           />
         )}
       </>
