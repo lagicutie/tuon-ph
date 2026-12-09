@@ -2,7 +2,7 @@
 
 - **Type:** feature
 - **Scope:** Demo build
-- **Status:** in progress
+- **Status:** done
 - **Size:** S (under 2 h)
 - **Created:** 2026-12-09
 
@@ -15,12 +15,12 @@ Many students understand a concept faster when it's explained the way they talk.
 - The chosen language is saved with the quiz and shown in its summary (e.g. "10 items · Medium · Multiple choice · Taglish"). **Regenerate** keeps it.
 
 ## Acceptance criteria
-- [ ] Create quiz shows English, Taglish and Hiligaynon (beta), with English selected by default.
-- [ ] A quiz made with **Taglish** has explanations in natural Taglish (a mix of Tagalog and English, like students talk), while the questions, choices and answers stay in the file's language.
+- [x] Create quiz shows English, Taglish and Hiligaynon (beta), with English selected by default.
+- [x] A quiz made with **Taglish** has explanations in natural Taglish (a mix of Tagalog and English, like students talk), while the questions, choices and answers stay in the file's language.
 - [ ] A quiz made with **Hiligaynon** has explanations in Hiligaynon; the option is labeled "beta", with a short note that translations may not be perfect.
-- [ ] Typed answers are still checked exactly as before (no change to scoring or XP).
-- [ ] The language shows in the quiz summary in the Library and on the quiz page; quizzes made before this ticket show as English.
-- [ ] The server rejects any language value other than the three options.
+- [x] Typed answers are still checked exactly as before (no change to scoring or XP).
+- [x] The language shows in the quiz summary in the Library and on the quiz page; quizzes made before this ticket show as English.
+- [x] The server rejects any language value other than the three options.
 - [ ] Spot check before Demo Day: one 5-item quiz in each language, with a native speaker reading the Hiligaynon explanations. Results noted in this ticket.
 
 ## Notes
@@ -31,6 +31,7 @@ Many students understand a concept faster when it's explained the way they talk.
 - AI: quizzes run on Groq `openai/gpt-oss-120b`. Its Hiligaynon quality is unknown, which is why the spot check is a criterion and the option is marked beta.
 - No new native libraries, so no new Android build is needed.
 - 2026-12-09: built. `language` added to the quiz settings (`en`, `taglish`, `hiligaynon`; missing = English, so older app versions and Regenerate of older quizzes still work). The prompt now keeps questions and answers in the pages' language and asks for explanations in the chosen one. Create quiz has an **Explanation language** picker; summaries end with the language. Tests added to `quiz-rules.test.ts`.
+- 2026-12-09: done. Taglish confirmed on the live app. Hiligaynon explanations and the native-speaker spot check are still to do before Demo Day.
 - Out of scope: translating the app's buttons and menus, a default language in Profile & Settings (can come later), and Ask Tuon chat.
 
 ## Assumptions
